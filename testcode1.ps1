@@ -130,3 +130,69 @@ catch {
 .\Measure-ServiceRestart.ps1 -ServiceName "Spooler" |
     Export-Csv -Path "C:\Temp\ServiceRestartPerformance.csv" `
                -NoTypeInformation -Append
+
+
+
+
+$ServiceName = "Spooler"
+$LogFolder = "C:\Temp\ServiceRestartPerformance"
+
+if (-not (Test-Path $LogFolder)) {
+    New-Item -Path $LogFolder -ItemType Directory -Force | Out-Null
+}
+
+$LogFile = Join-Path $LogFolder "${env:COMPUTERNAME}_${ServiceName}_History.json"
+
+# Run service restart performance test
+$Result = .\Measure-ServiceRestart.ps1 -ServiceName $ServiceName
+
+if ($null -ne $Result) {
+
+    # Load existing history
+    $History = @()
+
+    if (Test-Path $LogFile) {
+        $Content = Get-Content -Path $LogFile -Raw
+
+        if (-not [string]::IsNullOrWhiteSpace($Content)) {
+            $History = @(ConvertFrom-Json -InputObject $Content -ErrorAction Stop)
+        }
+    }
+
+    # Append latest test
+    $History += $Result
+
+    # Save updated history
+    ConvertTo-Json -InputObject $History -Depth 5 |
+        Set-Content -Path $LogFile -Encoding UTF8
+
+    Write-Host "`nResults saved to: $LogFile" -ForegroundColor Cyan
+
+    $Result
+}
+
+
+
+
+###############
+
+Get-Content -Path $LogFile -Raw |
+    ConvertFrom-Json |
+    Format-Table TestStarted, StopSeconds, StartSeconds,
+                 TotalSeconds, FinalStatus, Result -AutoSize
+
+
+
+$History = Get-Content -Path $LogFile -Raw | ConvertFrom-Json
+
+$History | Measure-Object -Property StopSeconds,
+                                    StartSeconds,
+                                    TotalSeconds `
+                          -Minimum -Maximum -Average
+
+
+
+
+
+
+
