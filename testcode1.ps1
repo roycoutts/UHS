@@ -1,582 +1,182 @@
-#region Helper Function: Wait-FileUnlock
-    function Wait-FileUnlock {
-        param (
-            [Parameter(Mandatory=$true)]
-            [string]$Path,
-        
-            [int]$TimeoutSeconds = 1,
-            [int]$RetryDelaySeconds = 5
-        )
-
-        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
-
-        # Create the file if it does not exist so we can check locks on it
-        if (-not (Test-Path -Path $Path)) {
-            $null = New-Item -ItemType File -Path $Path -Force
-            return
-        }
-
-        while ($stopwatch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
-            try {
-                # Try to open the file with no sharing allowed
-                $stream = [System.IO.File]::Open($Path, 'Open', 'ReadWrite', 'None')
-                if ($stream) {
-                    $stream.Close()
-                    $stream.Dispose()
-                    return # File is accessible and free!
-                }
-            }
-            catch {
-                # File is locked; wait and try again
-                Start-Sleep -Seconds $RetryDelaySeconds
-            }
-        }
-    
-        throw "Timeout: The file '$Path' remained locked for more than $TimeoutSeconds seconds."
-    }
-#endregion Helper Function: Wait-FileUnlock
-
-#region Helper Function: Write-Log
-<#
-    function Write-Log {
-        [CmdletBinding()]
-        param(
-            [Parameter(Mandatory=$true)]
-            [ValidateSet('Info', 'Warning', 'Error', 'Debug')]
-            [string]$Level,
-            [Parameter(Mandatory=$true)]
-            [string]$Message,
-            [string]$LogFile = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\MONTHLY DATA\script_log.json"
-        )
-
-        # Create structured object with metadata
-        $logEntry = [PSCustomObject]@{
-            Timestamp = (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
-            Level     = $Level.ToUpper()
-            Message   = $Message
-            User      = $env:USERNAME
-            Computer  = $env:COMPUTERNAME
-        }
-
-        # Output to JSON file and console
-        #$logEntry | ConvertTo-Json -Compress | Out-File -FilePath $LogFile -Append -Encoding utf8
-
-        $jsonData = $ReportStatus | ConvertTo-Json -Compress
-        $maxAttempts = 5
-        $attempt = 0
-        $writeSuccess = $false
-
-        while (-not $writeSuccess -and $attempt -lt $maxAttempts) {
-            try {
-                $attempt++
-                # Attempt to append to the file
-                $jsonData | Out-File -FilePath $LogFile -Append -Encoding utf8 -ErrorAction Stop
-                $writeSuccess = $true
-            }
-            catch [System.IO.IOException] {
-                if ($attempt -ge $maxAttempts) {
-                    Write-Error "Failed to write to log after $maxAttempts attempts due to file lock."
-                    throw $_
-                }
-                Start-Sleep -Milliseconds 200
-            }
-        }
-
-
-
-        $color = switch ($Level) { 'Info' {'White'}; 'Warning' {'Yellow'}; 'Error' {'Red'}; 'Debug' {'Gray'} }
-        Write-Host "[$($logEntry.Timestamp)] [$($logEntry.Level)] $Message" -ForegroundColor $color
-    }
-#>
-
-function Write-Log {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory=$true)]
-        [ValidateSet('Info', 'Warning', 'Error', 'Debug')]
-        [string]$Level,
-        [Parameter(Mandatory=$true)]
-        [string]$Message,
-        [string]$LogFile = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\MONTHLY DATA\script_log.json"
-    )
-
-    # 1. Create the structured log object
-    $logEntry = [PSCustomObject]@{
-        Timestamp = (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
-        Level     = $Level.ToUpper()
-        Message   = $Message
-        User      = $env:USERNAME
-        Computer  = $env:COMPUTERNAME
-    }
-
-    $maxAttempts = 5
-    $attempt = 0
-    $writeSuccess = $false
-
-    # 2. Safely read, append, and rewrite the JSON array
-    while (-not $writeSuccess -and $attempt -lt $maxAttempts) {
-        try {
-            $attempt++
-            
-            # Initialize or read existing logs
-            $logDataset = @()
-            if (Test-Path -Path $LogFile) {
-                $fileContent = Get-Content -Raw -Path $LogFile -ErrorAction Stop
-                if (-not [string]::IsNullOrWhiteSpace($fileContent)) {
-                    # Convert existing JSON back to a PowerShell array
-                    $logDataset = ConvertFrom-Json -InputObject $fileContent -ErrorAction Stop
-                    # Ensure it stays an array even if it only has 1 item
-                    if ($logDataset -isnot [array]) { $logDataset = @($logDataset) }
-                }
-            }
-
-            # Append the new log entry to the dataset array
-            $logDataset += $logEntry
-
-            # Convert the entire updated array back to JSON and overwrite the file
-            $logDataset | ConvertTo-Json -Compress -Depth 10 | Out-File -FilePath $LogFile -Encoding utf8 -ErrorAction Stop
-            $writeSuccess = $true
-        }
-        catch {
-            if ($attempt -ge $maxAttempts) {
-                Write-Error "Failed to write to log after $maxAttempts attempts. Error: $_"
-                throw $_
-            }
-            Start-Sleep -Milliseconds 200
-        }
-    }
-
-    # 3. Console Output
-    $color = switch ($Level) { 'Info' {'White'}; 'Warning' {'Yellow'}; 'Error' {'Red'}; 'Debug' {'Gray'} }
-    Write-Host "[$($logEntry.Timestamp)] [$($logEntry.Level)] $Message" -ForegroundColor $color
+#requires -Version 5.1
+# Crystal Reports Runner WPF v1.0 - Windows PowerShell x86 / STA
+if ([Environment]::Is64BitProcess -or [Threading.Thread]::CurrentThread.ApartmentState -ne 'STA' -or $PSVersionTable.PSEdition -ne 'Desktop') {
+    $exe = if ([Environment]::Is64BitOperatingSystem) { "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" } else { "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" }
+    Start-Process -FilePath $exe -ArgumentList "-NoProfile -STA -File `"$PSCommandPath`"" -ErrorAction Stop
+    return
 }
-
-#endregion Helper Function: Write-Log
-
-#region Script Housekeeping
-
-    # Example Usage
-    Write-Log -Level Info -Message "Script started."
-
-    # Check if the current process path matches the 32-bit (SysWOW64) PowerShell path
-    $expectedPath = "$env:SystemRoot\syswow64\WindowsPowerShell\v1.0\powershell.exe"
-    Write-Log -Level Info -Message "Verify Script Launch is 32-bit Compatible"
-
-    if ($PSHOME -notlike "*SysWOW64*") {
-        Write-Log -Level Warning -Message  "Restarting script in 32-bit mode..."
-    
-        # Launch the 32-bit process with the current script's file path and arguments
-        Start-Process -FilePath $expectedPath -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-        Write-Log -Level Info -Message "Start-Process -FilePath $($expectedPath) -NoProfile -ExecutionPolicy Bypass -File $($PSCommandPath)"
-
-        # Exit the current 64-bit session
-        exit
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+$root = '\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS'
+[xml]$xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Crystal Reports Runner | v1.0" Width="1200" Height="850" MinWidth="800" MinHeight="620" WindowStartupLocation="CenterScreen" Background="#F1F5F9" FontFamily="Segoe UI" FontSize="13">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="4"/></Style>
+<Style TargetType="TextBox"><Setter Property="Padding" Value="5"/><Setter Property="Margin" Value="4"/></Style>
+<Style TargetType="ComboBox"><Setter Property="Margin" Value="4"/><Setter Property="MinWidth" Value="65"/></Style>
+<Style TargetType="GroupBox"><Setter Property="Margin" Value="0,4,0,4"/><Setter Property="Padding" Value="8"/></Style>
+</Window.Resources>
+<DockPanel Margin="16">
+<Border DockPanel.Dock="Top" Background="#17324D" Padding="16" CornerRadius="6"><StackPanel><TextBlock Text="Radiation Oncology | Monthly Reports" Foreground="White" FontSize="23" FontWeight="SemiBold"/><TextBlock x:Name="Runtime" Foreground="#B9D7EB" Margin="0,5,0,0"/></StackPanel></Border>
+<StackPanel DockPanel.Dock="Bottom"><ProgressBar x:Name="Progress" Height="14" Minimum="0" Maximum="8"/><TextBlock x:Name="Status" Text="Ready" Margin="0,5"/><TextBox x:Name="Activity" Height="115" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"/><WrapPanel HorizontalAlignment="Right"><Button x:Name="OpenOutput" Content="Open output folder"/><Button x:Name="Preview" Content="Refresh preview"/><Button x:Name="Run" Content="Run selected reports" Background="#C7E5F7" FontWeight="Bold"/></WrapPanel></StackPanel>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Inputs">
+<GroupBox Header="01 | Reporting period"><WrapPanel><TextBlock Text="Month" VerticalAlignment="Center"/><ComboBox x:Name="Month" Width="120"/><TextBlock Text="Year" VerticalAlignment="Center"/><ComboBox x:Name="Year"/><TextBlock Text="Holidays off" VerticalAlignment="Center"/><ComboBox x:Name="Holidays"/><TextBlock Text="Weekends worked" VerticalAlignment="Center"/><ComboBox x:Name="Weekends"/><TextBlock x:Name="Correction" VerticalAlignment="Center" FontWeight="Bold" Margin="12,0"/></WrapPanel></GroupBox>
+<GroupBox Header="02 | Files and database connection"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="125"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+<TextBlock Text="Report folder" VerticalAlignment="Center"/><TextBox x:Name="ReportFolder" Grid.Column="1"/>
+<TextBlock Text="Assembly folder" Grid.Row="1" VerticalAlignment="Center"/><TextBox x:Name="AssemblyFolder" Grid.Row="1" Grid.Column="1"/>
+<TextBlock Text="Output folder" Grid.Row="2" VerticalAlignment="Center"/><TextBox x:Name="OutputFolder" Grid.Row="2" Grid.Column="1"/>
+<TextBlock Text="MOSAIQ login" Grid.Row="3" VerticalAlignment="Center"/><WrapPanel Grid.Row="3" Grid.Column="1"><TextBlock Text="DSN" VerticalAlignment="Center"/><TextBox x:Name="Dsn" Width="110"/><TextBlock Text="User" VerticalAlignment="Center"/><TextBox x:Name="DbUser" Width="150"/><TextBlock Text="Password" VerticalAlignment="Center"/><PasswordBox x:Name="DbPassword" Width="150" Margin="4" Padding="5"/></WrapPanel></Grid></GroupBox>
+<GroupBox Header="03 | Select reports and verify parameters"><StackPanel><WrapPanel><Button x:Name="All" Content="Select all"/><Button x:Name="None" Content="Select none"/></WrapPanel><DataGrid x:Name="Reports" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="260" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" SelectionMode="Single"><DataGrid.Columns><DataGridCheckBoxColumn Header="Run" Binding="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="45"/><DataGridTextColumn Header="Report" Binding="{Binding Name}" IsReadOnly="True" Width="210"/><DataGridTextColumn Header="Start" Binding="{Binding Start}" IsReadOnly="True" Width="100"/><DataGridTextColumn Header="End" Binding="{Binding End}" IsReadOnly="True" Width="100"/><DataGridTextColumn Header="Machine" Binding="{Binding Machine}" IsReadOnly="True" Width="90"/><DataGridTextColumn Header="Correction" Binding="{Binding Correction}" IsReadOnly="True" Width="80"/><DataGridTextColumn Header="Format" Binding="{Binding Format}" IsReadOnly="True" Width="90"/><DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="110"/><DataGridTextColumn Header="Source file" Binding="{Binding File}" IsReadOnly="True" Width="320"/></DataGrid.Columns></DataGrid><TextBlock Text="Blank fields are not passed to Crystal Reports. Monthly reports use the original start-date-only contract." TextWrapping="Wrap" Margin="4"/></StackPanel></GroupBox>
+</StackPanel></ScrollViewer></DockPanel></Window>
+'@
+$reader = New-Object System.Xml.XmlNodeReader $xaml
+$window = [Windows.Markup.XamlReader]::Load($reader)
+$ui = @{}
+foreach ($n in 'Runtime','Month','Year','Holidays','Weekends','Correction','ReportFolder','AssemblyFolder','OutputFolder','Dsn','DbUser','DbPassword','Reports','All','None','Inputs','Progress','Status','Activity','OpenOutput','Preview','Run') { $ui[$n] = $window.FindName($n) }
+$ui.Runtime.Text = "Windows PowerShell $($PSVersionTable.PSVersion) | x86 (32-bit) | STA | $env:COMPUTERNAME"
+$ui.ReportFolder.Text = Join-Path $root 'CRYSTAL REPORTS'
+$ui.AssemblyFolder.Text = Join-Path $ui.ReportFolder.Text 'Assembly'
+$ui.OutputFolder.Text = Join-Path $root 'MONTHLY DATA'
+$ui.Dsn.Text = 'MOSAIQ'
+$period = (Get-Date -Day 1).AddMonths(-1)
+$ui.Month.ItemsSource = @(1..12); $ui.Month.SelectedItem = $period.Month
+$ui.Year.ItemsSource = @(2020..([Math]::Max(2035,(Get-Date).Year+2))); $ui.Year.SelectedItem = $period.Year
+$ui.Holidays.ItemsSource = @(0..5); $ui.Holidays.SelectedIndex = 0
+$ui.Weekends.ItemsSource = @(0..5); $ui.Weekends.SelectedIndex = 0
+$defs = @(
+    @('Yearly Patient and Treatment Count','Yearly_Patient_and_Treatment_Count','Y','','Excel'),
+    @('SRS Patient and Treatment Count','SRS_Patient_and_Treatment_Count','Y','','Excel'),
+    @('SIMS CT Count Summary','SIMS_1_Prod_Month_CT_Count_Summary','M','Simulator','Excel'),
+    @('PATTY + TrueBeam','1_Prod_Month_Tx_Count_Summary_(PATTY_TrueBeam)','M','PATTY+TB','Excel'),
+    @('PATTY','1_Prod_Month_Tx_Count_Summary_(PATTY)','M','PATTY','Excel'),
+    @('TrueBeam','1_Prod_Month_Tx_Count_Summary_(TrueBeam)','M','TrueBeam','Excel'),
+    @('Diagnosis Analysis - Previous Year','3_Prod_Diag_Tx_Count_Diag_Analysis','P','','ExcelRecord'),
+    @('Diagnosis Analysis - Current Year','3_Prod_Diag_Tx_Count_Diag_Analysis','Y','','ExcelRecord')
+)
+$rows = @(foreach ($d in $defs) { [pscustomobject]@{Selected=$true; Name=$d[0]; Base=$d[1]; Kind=$d[2]; Machine=$d[3]; Format=$d[4]; Start=''; End=''; Correction=''; File=''; Status='Ready'} })
+$ui.Reports.ItemsSource = $rows
+function Update-Preview {
+    [void]$ui.Reports.CommitEdit([System.Windows.Controls.DataGridEditingUnit]::Cell,$true)
+    [void]$ui.Reports.CommitEdit([System.Windows.Controls.DataGridEditingUnit]::Row,$true)
+    $year = [int]$ui.Year.SelectedItem; $month = [int]$ui.Month.SelectedItem
+    $start = [datetime]::new($year,$month,1); $end = $start.AddMonths(1).AddDays(-1)
+    $corr = [int]$ui.Weekends.SelectedItem - [int]$ui.Holidays.SelectedItem
+    $ui.Correction.Text = "Correction days: $corr"
+    foreach ($r in $rows) {
+        $y = $year; if ($r.Kind -eq 'P') { $y-- }
+        $r.Start = if ($r.Kind -eq 'M') { $start.ToString('yyyy-MM-dd') } else { [datetime]::new($y,1,1).ToString('yyyy-MM-dd') }
+        $r.End = if ($r.Kind -eq 'M') { '' } else { [datetime]::new($y,$month,[datetime]::DaysInMonth($y,$month)).ToString('yyyy-MM-dd') }
+        $r.Correction = if ($r.Machine -and $r.Machine -ne 'Simulator') { [string]$corr } else { '' }
+        $r.File = '{0}_({1}).rpt' -f $r.Base,$y
     }
-    Write-Log -Level Info -Message "Running in 32-bit mode: $($PSHOME)"
-
-#endregion Script Housekeeping
-
-#region Load Paths and Assemblies
-
-    # LOAD PATHS TO CRYSTAL REPORTS
-    $PathRpt1 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\Yearly_Patient_and_Treatment_Count_(2026).rpt"
-    $PathRpt2 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\SRS_Patient_and_Treatment_Count_(2026).rpt"
-    $PathRpt3 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\SIMS_1_Prod_Month_CT_Count_Summary_(2026).rpt"
-    $PathRpt4 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\1_Prod_Month_Tx_Count_Summary_(PATTY_TrueBeam)_(2026).rpt"
-    $PathRpt5 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\1_Prod_Month_Tx_Count_Summary_(PATTY)_(2026).rpt"
-    $PathRpt6 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\1_Prod_Month_Tx_Count_Summary_(TrueBeam)_(2026).rpt"
-    $PathRpt7 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\3_Prod_Diag_Tx_Count_Diag_Analysis_(2025).rpt"
-    $PathRpt8 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\3_Prod_Diag_Tx_Count_Diag_Analysis_(2026).rpt"
-    $PathRpt9 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\SIMS_by_Dx_(2026).SQL"
-    Write-Log -Level Info -Message "Loading Crystal Reports Paths:`n$($PathRpt1)`n$($PathRpt2)`n$($PathRpt3)`n$($PathRpt4)`n$($PathRpt5)`n$($PathRpt6)`n$($PathRpt7)`n$($PathRpt8)`n$($PathRpt9)"
-
-    # LOAD PATHS TO ASSEMBLIES
-    $PathAss1 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\Assembly\CrystalDecisions.CrystalReports.Engine.dll"
-    $PathAss2 = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\CRYSTAL REPORTS\Assembly\CrystalDecisions.Shared.dll"
-    Write-Log -Level Info -Message "Loading Assembly Paths:`n$($PathAss1)`n$($PathAss2)"
-
-    # LOAD ASSEMBLIES - CrystalDecisions CrystalReports
-    Add-Type -Path $PathAss1
-    Add-Type -Path $PathAss2
-    Write-Log -Level Info -Message "Loading Assemblies:`n$($PathAss1)`n$($PathAss2)"
-
-#endregion Load Paths and Assemblies
-
-#region Date Helper
-
-    # DATE HELPER FUNCTIONS
-    function Get-FirstDayOfYear             { return (Get-Date -Day 1 -Month 1).ToString("yyyy-MM-dd") }
-    function Get-FirstDayOfYearPreviousYear { return (Get-Date -Day 1 -Month 1).AddYears(-1).ToString("yyyy-MM-dd") }
-    function Get-EndOfMonth                 { return (Get-Date -Day 1).AddDays(-1).ToString("yyyy-MM-dd") }
-    function Get-EndOfMonthPreviousYear     { return (Get-Date -Day 1).AddYears(-1).AddDays(-1).ToString("yyyy-MM-dd") }
-    function Get-BeginOfMonth               { return (Get-Date -Day 1).AddMonths(-1).ToString("yyyy-MM-dd") }
-    function Get-BeginOfMonthPreviousYear   { return (Get-Date -Day 1).AddYears(-1).AddMonths(-1).ToString("yyyy-MM-dd") }
-    Write-Log -Level Info -Message "First Day of Year              :$(Get-FirstDayOfYear)"
-    Write-Log -Level Info -Message "First Day of Year Previous Year:$(Get-FirstDayOfYearPreviousYear)"
-    Write-Log -Level Info -Message "End of Month                   :$(Get-EndOfMonth)"
-    Write-Log -Level Info -Message "End of Month Previous Year     :$(Get-EndOfMonthPreviousYear)"
-    Write-Log -Level Info -Message "Begin of Month                 :$(Get-BeginOfMonth)"
-    Write-Log -Level Info -Message "Begin of Month Previous Year   :$(Get-BeginOfMonthPreviousYear)"
-
-#endregion Date Helper
-
-#region Select Value
-
-    function Select-Value {
-        param (
-            [ValidateSet("Holidays_Off", "Weekends_Worked", "PASSWORD")]
-            [string]$CorrectionDaysType
-        )
-        Write-Log -Level Info -Message "Select-Value"
-        Add-Type -AssemblyName System.Windows.Forms
-        Add-Type -AssemblyName System.Drawing
-
-        # Create the Form
-        $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Select Value - $($CorrectionDaysType)"
-        $form.Size = New-Object System.Drawing.Size(350,250)
-        $form.StartPosition = "CenterScreen"
-        $form.FormBorderStyle = "FixedDialog"
-        $form.MaximizeBox = $false
-
-        # Create the Number Picker (NumericUpDown)
-        $numPicker = New-Object System.Windows.Forms.NumericUpDown
-        $numPicker.Location = New-Object System.Drawing.Point(85,20)
-        $numPicker.Minimum = 0
-        $numPicker.Maximum = 5
-        $numPicker.Value = 0
-        $form.Controls.Add($numPicker)
-
-        # Create Password Field
-        $txtPass = New-Object System.Windows.Forms.TextBox
-        $txtPass.Location = New-Object System.Drawing.Point(20,20)
-        $txtPass.Size = New-Object System.Drawing.Size(100,20)
-        $txtPass.UseSystemPasswordChar = $true
-        $txtPass.Visible = $false
-        $form.Controls.Add($txtPass)
-
-        # OK Button
-        $okButton = New-Object System.Windows.Forms.Button
-        $okButton.Location = New-Object System.Drawing.Point(30,70)
-        $okButton.Size = New-Object System.Drawing.Size(75,23)
-        $okButton.Text = "OK"
-        $okButton.DialogResult = [System.Windows.Forms.DialogResult]::OK
-        $form.AcceptButton = $okButton
-        $form.Controls.Add($okButton)
-
-        # Cancel Button
-        $cancelButton = New-Object System.Windows.Forms.Button
-        $cancelButton.Location = New-Object System.Drawing.Point(120,70)
-        $cancelButton.Size = New-Object System.Drawing.Size(75,23)
-        $cancelButton.Text = "Cancel"
-        $cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-        $form.CancelButton = $cancelButton
-        $form.Controls.Add($cancelButton)
-
-        if ($CorrectionDaysType -eq "PASSWORD") { $numPicker.Visible = $false  ;$txtPass.Visible = $true} else { $txtPass.Visible = $false ; $numPicker.Visible = $true}
-
-        # Show the window and capture result
-        $result = $form.ShowDialog()
-
-        if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
-            if ($txtPass.Visible) {$txtPass}
-            $selectedValue = $numPicker.Value
-            Write-Host "You selected: $selectedValue" -ForegroundColor Green
-        } else {
-            Write-Host "Action Canceled" -ForegroundColor Red
+    $ui.Reports.Items.Refresh()
+}
+foreach ($n in 'Month','Year','Holidays','Weekends') { $ui[$n].Add_SelectionChanged({ Update-Preview }) }
+$ui.Preview.Add_Click({ Update-Preview })
+$ui.All.Add_Click({ Update-Preview; foreach ($r in $rows) {$r.Selected=$true}; $ui.Reports.Items.Refresh() })
+$ui.None.Add_Click({ Update-Preview; foreach ($r in $rows) {$r.Selected=$false}; $ui.Reports.Items.Refresh() })
+$ui.OpenOutput.Add_Click({ try { Invoke-Item -LiteralPath $ui.OutputFolder.Text } catch { [void][Windows.MessageBox]::Show('Output folder unavailable.') } })
+Update-Preview
+# Worker lives in an x86 STA runspace. It never accesses WPF controls.
+$worker = {
+    param($cfg,$jobs,$queue)
+    $ErrorActionPreference='Stop'
+    function Log($level,$message) {
+        $entry = [pscustomobject]@{Timestamp=(Get-Date -Format 'yyyy-MM-dd HH:mm:ss');Level=$level;Message=$message;User=$env:USERNAME;Computer=$env:COMPUTERNAME}
+        $queue.Enqueue([pscustomobject]@{Kind='Log';Message="[$($entry.Timestamp)] [$level] $message"})
+        $line = ($entry | ConvertTo-Json -Compress) + [Environment]::NewLine
+        $bytes = [Text.UTF8Encoding]::new($false).GetBytes($line)
+        for ($i=0;$i -lt 5;$i++) {
+            $stream=$null
+            try {
+                $stream=[IO.File]::Open((Join-Path $cfg.Output 'script_log.wpf.jsonl'),[IO.FileMode]::Append,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+                $stream.Write($bytes,0,$bytes.Length); $stream.Flush(); return
+            } catch { if ($i -eq 4) { $queue.Enqueue([pscustomobject]@{Kind='Log';Message='WARNING: Shared log write failed; see GUI activity.'}) } else { Start-Sleep -Milliseconds 200 } }
+            finally { if ($stream) {$stream.Dispose()} }
         }
-        return $selectedValue
     }
-
-#endregion Select Value
-
-#region Load Report
-
-    # LOAD REPORT HELPER
-    function Load-Report {
-        param (
-            [string]$ReportPath
-        )
-        Write-Log -Level Info -Message "Load-Report: $($ReportPath)"
-        # Initialize and load the report
-        $report = New-Object CrystalDecisions.CrystalReports.Engine.ReportDocument
-        $report.Load($ReportPath)
-        return $report
-    }
-
-#endregion Load Report
-
-#region LOGON INFO
-
-    # SET LOGON INFO HELPER
-    function Set-LogonInfo {
-        param (
-            $report
-        )
-        Write-Log -Level Info -Message "Set-LogonInfo"
-        foreach ($table in $report.Database.Tables) {
-            Write-Log -Level Info -Message "Looping through Database.Tables in Report"
-            $layout = $table.LogOnInfo
-            $connInfo = $layout.ConnectionInfo
-    
-            # Use .Set instead of .Add for the LogonProperties collection
-            $connInfo.LogonProperties.Set("DSN", "MOSAIQ")
-            $connInfo.LogonProperties.Set("UseDSNProperties", "True")
-    
-            # Set the main properties
-            $connInfo.ServerName   = "MOSAIQ"
-            $connInfo.DatabaseName = "MOSAIQ"
-            $connInfo.UserID       = "mosaiquser"
-            $connInfo.Password     = "M0sa1quseR"
-    
-            # Apply to the table
-            $table.ApplyLogOnInfo($layout)
-        }
-
-        # DO THE SAME FOR SUBREPORTS
-        foreach ($subreport in $report.Subreports) {
-            Write-Log -Level Info -Message "Looping through Subreports in Report"
-            foreach ($subTable in $subreport.Database.Tables) {
-                Write-Log -Level Info -Message "Looping through Database.Tables in Subreport"
-                $subLayout = $subTable.LogOnInfo
-                $subConn = $subLayout.ConnectionInfo
-                $subConn.LogonProperties.Set("DSN", "MOSAIQ")
-                $subConn.LogonProperties.Set("UseDSNProperties", "True")
-                $subConn.ServerName   = "MOSAIQ"
-                $subConn.DatabaseName = "MOSAIQ"
-                $subConn.UserID       = "mosaiquser"
-                $subConn.Password     = "M0sa1quseR"
-                $subTable.ApplyLogOnInfo($subLayout)
+    try {
+        Log 'INFO' 'Batch started (x86 STA).'
+        Add-Type -Path (Join-Path $cfg.Assembly 'CrystalDecisions.Shared.dll')
+        Add-Type -Path (Join-Path $cfg.Assembly 'CrystalDecisions.CrystalReports.Engine.dll')
+        $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+        foreach ($job in $jobs) {
+            $report=$null; $temp=$null; $state='Failed'
+            $queue.Enqueue([pscustomobject]@{Kind='State';Name=$job.Name;Status='Running'})
+            try {
+                Log 'INFO' "Starting $($job.File): Start=$($job.Start); End=$($job.End); Machine=$($job.Machine); Correction=$($job.Correction)"
+                $report=New-Object CrystalDecisions.CrystalReports.Engine.ReportDocument
+                $report.Load((Join-Path $cfg.Report $job.File))
+                foreach ($doc in (@($report)+@($report.Subreports))) {
+                    foreach ($table in $doc.Database.Tables) {
+                        $layout=$table.LogOnInfo; $conn=$layout.ConnectionInfo
+                        $conn.LogonProperties.Set('DSN',$cfg.Dsn)
+                        $conn.LogonProperties.Set('UseDSNProperties','True')
+                        $conn.ServerName='MOSAIQ'; $conn.DatabaseName='MOSAIQ'
+                        $conn.UserID=$cfg.User; $conn.Password=$cfg.Password
+                        $table.ApplyLogOnInfo($layout)
+                    }
+                }
+                $report.SetParameterValue('Report_Start_Date',$job.Start)
+                if ($job.End) {$report.SetParameterValue('Report_End_Date',$job.End)}
+                if ($job.Machine) {$report.SetParameterValue('Machine_Name',$job.Machine)}
+                if ($job.Correction -ne '') {$report.SetParameterValue('Enter_Correction_Days',[int]$job.Correction)}
+                $out=Join-Path $cfg.Output ($stamp+'-'+[IO.Path]::GetFileNameWithoutExtension($job.File)+'.xls')
+                $temp=Join-Path $cfg.Output ('.partial-'+[guid]::NewGuid().ToString('N')+'.xls')
+                $fmt=[CrystalDecisions.Shared.ExportFormatType][Enum]::Parse([CrystalDecisions.Shared.ExportFormatType],$job.Format)
+                $report.ExportToDisk($fmt,$temp)
+                [IO.File]::Move($temp,$out)
+                $state='Completed'; Log 'INFO' "Exported $out"
+            } catch { Log 'ERROR' ("Report failed: "+$job.Name+' | '+$_.Exception.Message.Replace($cfg.Password,'[REDACTED]')) }
+            finally {
+                if ($report) { try {$report.Close()} catch {}; try {$report.Dispose()} catch {} }
+                if ($temp -and [IO.File]::Exists($temp)) {try {[IO.File]::Delete($temp)} catch {}}
+                $queue.Enqueue([pscustomobject]@{Kind='State';Name=$job.Name;Status=$state})
             }
         }
-        return $report
+        Log 'INFO' 'Batch finished.'
+    } catch { Log 'ERROR' ('Batch failed: '+$_.Exception.Message.Replace($cfg.Password,'[REDACTED]')); throw }
+}
+$script:active=$null
+$timer=New-Object Windows.Threading.DispatcherTimer
+$timer.Interval=[TimeSpan]::FromMilliseconds(250)
+$timer.Add_Tick({
+    if (-not $script:active) {return}
+    $a=$script:active; $msg=$null
+    while ($a.Queue.TryDequeue([ref]$msg)) {
+        if ($msg.Kind -eq 'Log') {$ui.Activity.AppendText($msg.Message+[Environment]::NewLine); $ui.Activity.ScrollToEnd()}
+        else { $r=$rows | Where-Object Name -eq $msg.Name; $r.Status=$msg.Status; $ui.Reports.Items.Refresh(); if ($msg.Status -ne 'Running') {$ui.Progress.Value++}; $ui.Status.Text="$($msg.Name): $($msg.Status)" }
     }
-
-#endregion LOGON INFO
-
-#region CONNECTION INFO
-
-    # SET CONNECTION INFO HELPER
-    function Set-ConnectionInfo {
-        param (
-            $report
-        )
-        Write-Log -Level Info -Message "Set-ConnectionInfo"
-        foreach ($table in $report.Database.Tables) {
-            Write-Log -Level Info -Message "Looping through Database.Tables in Report"
-            $layout = $table.LogOnInfo
-            $connInfo = $layout.ConnectionInfo
-    
-            # Use .Set instead of .Add for the LogonProperties collection
-            $connInfo.LogonProperties.Set("DSN", "MOSAIQ")
-            $connInfo.LogonProperties.Set("UseDSNProperties", "True")
-    
-            # Set the main properties
-            $connInfo.ServerName   = "MOSAIQ"
-            $connInfo.DatabaseName = "MOSAIQ"
-            $connInfo.UserID       = "mosaiquser"
-            $connInfo.Password     = "M0sa1quseR"
-    
-            # Apply to the table
-            $table.ApplyLogOnInfo($layout)
-        }
-
-        # DO THE SAME FOR SUBREPORTS
-        foreach ($subreport in $report.Subreports) {
-            Write-Log -Level Info -Message "Looping through Subreports in Report"
-            foreach ($subTable in $subreport.Database.Tables) {
-                Write-Log -Level Info -Message "Looping through Database.Tables in Subreport"
-                $subLayout = $subTable.LogOnInfo
-                $subConn = $subLayout.ConnectionInfo
-                $subConn.LogonProperties.Set("DSN", "MOSAIQ")
-                $subConn.LogonProperties.Set("UseDSNProperties", "True")
-                $subConn.ServerName   = "MOSAIQ"
-                $subConn.DatabaseName = "MOSAIQ"
-                $subConn.UserID       = "mosaiquser"
-                $subConn.Password     = "M0sa1quseR"
-                $subTable.ApplyLogOnInfo($subLayout)
-            }
-        }
-        return $report
+    if ($a.Handle.IsCompleted -and $a.Queue.IsEmpty) {
+        try { $null=$a.PS.EndInvoke($a.Handle) } catch { $ui.Activity.AppendText("Batch stopped. Check preceding log messages.`r`n") }
+        foreach ($r in $rows) {if ($r.Status -in 'Queued','Running') {$r.Status='Not completed'}}
+        $ui.Reports.Items.Refresh()
+        $ok=@($rows | Where-Object Status -eq 'Completed').Count; $bad=@($rows | Where-Object {$_.Status -in 'Failed','Not completed'}).Count
+        $ui.Status.Text="Finished: $ok completed, $bad failed or not completed."
+        $a.PS.Dispose(); $a.Space.Dispose(); $script:active=$null; $timer.Stop()
+        $ui.Inputs.IsEnabled=$true; $ui.Run.IsEnabled=$true; $ui.Preview.IsEnabled=$true
     }
-
-#endregion CONNECTION INFO
-
-#region Correction Days Prompt
-
-    # Prompt for days not worked during the week (Subtract)
-    $Holidays_Off    = Select-Value -CorrectionDaysType Holidays_Off
-    Write-Log -Level Info -Message "Holidays Off: $($Holidays_Off)"
-
-    # Prompt for days worked during the weekend (Add)
-    $Weekends_Worked = Select-Value -CorrectionDaysType Weekends_Worked
-    Write-Log -Level Info -Message "Weekends Worked: $($Weekends_Worked)"
-
-    # Compute Correction Days
-    $Correction_Days = ( [int]$Weekends_Worked - [int]$Holidays_Off )
-    Write-Log -Level Info -Message "Weekends Worked [ $($Weekends_Worked) ]  minus(-)  Holidays Off [ $($Holidays_Off) ]  equals(=)  Correction Days [ $($Correction_Days) ]"
-
-#endregion Correction Days Prompt
-
-#region SET PARAMS
-
-    # SET PARAMETERS
-    $LoadRpt1 = Load-Report -ReportPath $PathRpt1 # Yearly_Patient_and_Treatment_Count_(2026).rpt             | 
-    $LoadRpt1.SetParameterValue("Report_Start_Date",     (Get-FirstDayOfYear))
-    $LoadRpt1.SetParameterValue("Report_End_Date",       (Get-EndOfMonth))
-    Write-Log -Level Info -Message "Yearly_Patient_and_Treatment_Count_(2026).rpt"
-    Write-Log -Level Info -Message "  Report_Start_Date: $(Get-FirstDayOfYear)"
-    Write-Log -Level Info -Message "  Report_End_Date  : $(Get-EndOfMonth)"
-
-    $LoadRpt2 = Load-Report -ReportPath $PathRpt2 # SRS_Patient_and_Treatment_Count_(2026).rpt                | Report_Start_Date, Report_End_Date
-    $LoadRpt2.SetParameterValue("Report_Start_Date",     (Get-FirstDayOfYear))
-    $LoadRpt2.SetParameterValue("Report_End_Date",       (Get-EndOfMonth))
-    Write-Log -Level Info -Message "SRS_Patient_and_Treatment_Count_(2026).rpt"
-    Write-Log -Level Info -Message "  Report_Start_Date: $(Get-FirstDayOfYear)"
-    Write-Log -Level Info -Message "  Report_End_Date  : $(Get-EndOfMonth)"
-
-    $LoadRpt3 = Load-Report -ReportPath $PathRpt3 # SIMS_1_Prod_Month_CT_Count_Summary_(2026).rpt             | Machine_Name, Report_Start_Date
-    $LoadRpt3.SetParameterValue("Machine_Name",          "Simulator")
-    $LoadRpt3.SetParameterValue("Report_Start_Date",     (Get-BeginOfMonth))
-    Write-Log -Level Info -Message "SIMS_1_Prod_Month_CT_Count_Summary_(2026).rpt"
-    Write-Log -Level Info -Message "  Machine_Name     : Simulator"
-    Write-Log -Level Info -Message "  Report_Start_Date: $(Get-BeginOfMonth)"
-
-    $LoadRpt4 = Load-Report -ReportPath $PathRpt4 # 1_Prod_Month_Tx_Count_Summary_(PATTY_TrueBeam)_(2026).rpt | Machine_Name, Report_Start_Date, Enter_Correction_Days
-    $LoadRpt4.SetParameterValue("Machine_Name",          "PATTY+TB")
-    $LoadRpt4.SetParameterValue("Report_Start_Date",     (Get-BeginOfMonth))
-    $LoadRpt4.SetParameterValue("Enter_Correction_Days", $Correction_Days)
-    Write-Log -Level Info -Message "1_Prod_Month_Tx_Count_Summary_(PATTY_TrueBeam)_(2026).rpt"
-    Write-Log -Level Info -Message "  Machine_Name         : PATTY+TB"
-    Write-Log -Level Info -Message "  Report_Start_Date    : $(Get-BeginOfMonth)"
-    Write-Log -Level Info -Message "  Enter_Correction_Days: $($Correction_Days)"
-
-    $LoadRpt5 = Load-Report -ReportPath $PathRpt5 # 1_Prod_Month_Tx_Count_Summary_(PATTY)_(2026).rpt          | Machine_Name, Report_Start_Date, Enter_Correction_Days
-    $LoadRpt5.SetParameterValue("Machine_Name",          "PATTY")
-    $LoadRpt5.SetParameterValue("Report_Start_Date",     (Get-BeginOfMonth))
-    $LoadRpt5.SetParameterValue("Enter_Correction_Days", $Correction_Days)
-    Write-Log -Level Info -Message "1_Prod_Month_Tx_Count_Summary_(PATTY)_(2026).rpt"
-    Write-Log -Level Info -Message "  Machine_Name         : PATTY"
-    Write-Log -Level Info -Message "  Report_Start_Date    : $(Get-BeginOfMonth)"
-    Write-Log -Level Info -Message "  Enter_Correction_Days: $($Correction_Days)"
-
-    $LoadRpt6 = Load-Report -ReportPath $PathRpt6 # 1_Prod_Month_Tx_Count_Summary_(TrueBeam)_(2026).rpt       | Machine_Name, Report_Start_Date, Enter_Correction_Days
-    $LoadRpt6.SetParameterValue("Machine_Name",          "TrueBeam")
-    $LoadRpt6.SetParameterValue("Report_Start_Date",     (Get-BeginOfMonth))
-    $LoadRpt6.SetParameterValue("Enter_Correction_Days", $Correction_Days)
-    Write-Log -Level Info -Message "1_Prod_Month_Tx_Count_Summary_(TrueBeam)_(2026).rpt"
-    Write-Log -Level Info -Message "  Machine_Name         : TrueBeam"
-    Write-Log -Level Info -Message "  Report_Start_Date    : $(Get-BeginOfMonth)"
-    Write-Log -Level Info -Message "  Enter_Correction_Days: $($Correction_Days)"
-
-    $LoadRpt7 = Load-Report -ReportPath $PathRpt7 # 3_Prod_Diag_Tx_Count_Diag_Analysis_(2025).rpt             | Report_Start_Date, Report_End_Date
-    $LoadRpt7.SetParameterValue("Report_Start_Date",     (Get-FirstDayOfYearPreviousYear))
-    $LoadRpt7.SetParameterValue("Report_End_Date",       (Get-EndOfMonthPreviousYear))
-    Write-Log -Level Info -Message "3_Prod_Diag_Tx_Count_Diag_Analysis_(2025).rpt"
-    Write-Log -Level Info -Message "  Report_Start_Date: $(Get-FirstDayOfYearPreviousYear)"
-    Write-Log -Level Info -Message "  Report_End_Date  : $(Get-EndOfMonthPreviousYear)"
-
-    $LoadRpt8 = Load-Report -ReportPath $PathRpt8 # 3_Prod_Diag_Tx_Count_Diag_Analysis_(2026).rpt             | Report_Start_Date, Report_End_Date
-    $LoadRpt8.SetParameterValue("Report_Start_Date",     (Get-FirstDayOfYear))
-    $LoadRpt8.SetParameterValue("Report_End_Date",       (Get-EndOfMonth))
-    Write-Log -Level Info -Message "3_Prod_Diag_Tx_Count_Diag_Analysis_(2026).rpt"
-    Write-Log -Level Info -Message "  Report_Start_Date: $(Get-FirstDayOfYear)"
-    Write-Log -Level Info -Message "  Report_End_Date  : $(Get-EndOfMonth)"
-
-#endregion SET PARAMS
-
-#region SET LOGON INFO
-
-    # SET LOGON INFO
-    Write-Log -Level Info -Message "SET LOGON INFO"
-    $LogonRpt1 = Set-LogonInfo -report $LoadRpt1
-    $LogonRpt2 = Set-LogonInfo -report $LoadRpt2
-    $LogonRpt3 = Set-LogonInfo -report $LoadRpt3
-    $LogonRpt4 = Set-LogonInfo -report $LoadRpt4
-    $LogonRpt5 = Set-LogonInfo -report $LoadRpt5
-    $LogonRpt6 = Set-LogonInfo -report $LoadRpt6
-    $LogonRpt7 = Set-LogonInfo -report $LoadRpt7
-    $LogonRpt8 = Set-LogonInfo -report $LoadRpt8
-
-#endregion SET LOGON INFO
-
-#region SET CONNECTION INFO
-
-    # SET CONNECTION INFO
-    Write-Log -Level Info -Message "SET CONNECTION INFO"
-    $ConnRpt1 = Set-ConnectionInfo -report $LogonRpt1
-    $ConnRpt2 = Set-ConnectionInfo -report $LogonRpt2
-    $ConnRpt3 = Set-ConnectionInfo -report $LogonRpt3
-    $ConnRpt4 = Set-ConnectionInfo -report $LogonRpt4
-    $ConnRpt5 = Set-ConnectionInfo -report $LogonRpt5
-    $ConnRpt6 = Set-ConnectionInfo -report $LogonRpt6
-    $ConnRpt7 = Set-ConnectionInfo -report $LogonRpt7
-    $ConnRpt8 = Set-ConnectionInfo -report $LogonRpt8
-
-#endregion SET CONNECTION INFO
-
-#region SET EXPORT FORMAT TYPES
-
-    # EXPORT FORMAT TYPES
-    Write-Log -Level Info -Message "SET EXPORT FORMAT TYPES"
-    $CSV         = [CrystalDecisions.Shared.ExportFormatType]::CharacterSeparatedValues
-    $RPT         = [CrystalDecisions.Shared.ExportFormatType]::CrystalReport
-    $RTFE        = [CrystalDecisions.Shared.ExportFormatType]::EditableRTF
-    $XLS         = [CrystalDecisions.Shared.ExportFormatType]::Excel
-    $XLSdataonly = [CrystalDecisions.Shared.ExportFormatType]::ExcelRecord
-    $XLSX        = [CrystalDecisions.Shared.ExportFormatType]::ExcelWorkbook
-    $HTML32      = [CrystalDecisions.Shared.ExportFormatType]::HTML32
-    $HTML40      = [CrystalDecisions.Shared.ExportFormatType]::HTML40
-    $NOFMT       = [CrystalDecisions.Shared.ExportFormatType]::NoFormat
-    $PDF         = [CrystalDecisions.Shared.ExportFormatType]::PortableDocFormat
-    $RTF         = [CrystalDecisions.Shared.ExportFormatType]::RichText
-    $RPTR        = [CrystalDecisions.Shared.ExportFormatType]::RPTR
-    $TABTXT      = [CrystalDecisions.Shared.ExportFormatType]::TabSeperatedText
-    $TXT         = [CrystalDecisions.Shared.ExportFormatType]::Text
-    $DOC         = [CrystalDecisions.Shared.ExportFormatType]::WordForWindows
-    $XML         = [CrystalDecisions.Shared.ExportFormatType]::Xml
-
-#endregion SET EXPORT FORMAT TYPES
-
-#region CREATE OUTPUT FILENAMES
-
-    # CREATE OUTPUT FILENAMES
-    $MonthlyDataOut = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\MONTHLY DATA\"
-    $TS             = (Get-Date).ToString("yyyyMMdd-HHmm")
-    $OutRpt1        = "$($MonthlyDataOut)$($TS)-Yearly_Patient_and_Treatment_Count_(2026).xls"
-    $OutRpt2        = "$($MonthlyDataOut)$($TS)-SRS_Patient_and_Treatment_Count_(2026).xls"
-    $OutRpt3        = "$($MonthlyDataOut)$($TS)-SIMS_1_Prod_Month_CT_Count_Summary_(2026).xls"
-    $OutRpt4        = "$($MonthlyDataOut)$($TS)-1_Prod_Month_Tx_Count_Summary_(PATTY_TrueBeam)_(2026).xls"
-    $OutRpt5        = "$($MonthlyDataOut)$($TS)-1_Prod_Month_Tx_Count_Summary_(PATTY)_(2026).xls"
-    $OutRpt6        = "$($MonthlyDataOut)$($TS)-1_Prod_Month_Tx_Count_Summary_(TrueBeam)_(2026).xls"
-    $OutRpt7        = "$($MonthlyDataOut)$($TS)-3_Prod_Diag_Tx_Count_Diag_Analysis_(2025).xls"
-    $OutRpt8        = "$($MonthlyDataOut)$($TS)-3_Prod_Diag_Tx_Count_Diag_Analysis_(2026).xls"
-    Write-Log -Level Info -Message "CREATE OUTPUT FILENAMES`n$($OutRpt1)`n$($OutRpt2)`n$($OutRpt3)`n$($OutRpt4)`n$($OutRpt5)`n$($OutRpt6)`n$($OutRpt7)`n$($OutRpt8)"
-
-#endregion CREATE OUTPUT FILENAMES
-
-#region EXPORT REPORTS
-
-    # EXPORT REPORTS
-    Write-Log -Level Info -Message "EXPORT REPORTS"
-    $ConnRpt1.ExportToDisk($XLS, $OutRpt1)
-    $ConnRpt2.ExportToDisk($XLS, $OutRpt2)
-    $ConnRpt3.ExportToDisk($XLS, $OutRpt3)
-    $ConnRpt4.ExportToDisk($XLS, $OutRpt4)
-    $ConnRpt5.ExportToDisk($XLS, $OutRpt5)
-    $ConnRpt6.ExportToDisk($XLS, $OutRpt6)
-    $ConnRpt7.ExportToDisk($XLSdataonly, $OutRpt7)
-    $ConnRpt8.ExportToDisk($XLSdataonly, $OutRpt8)
-
-#endregion EXPORT REPORTS
-
-
-
-$LogFile = "\\wmhfilesrv\GROUPSHARES\Ancillary Systems\3rd Party Applications\Mosaiq\UHS RAD ONC MONTHLY REPORTS\MONTHLY DATA\script_log.json"
-$Content = Get-Content -Path $LogFile
-$JSON = $Content | ConvertFrom-Json
-$JSON | Out-GridView -PassThru
-
-
-
-
+})
+$ui.Run.Add_Click({
+    try {
+        Update-Preview
+        $jobs=@($rows | Where-Object Selected | ForEach-Object { $_.PSObject.Copy() })
+        if (!$jobs.Count) {throw 'Select at least one report.'}
+        $cfg=@{Report=$ui.ReportFolder.Text.Trim(); Assembly=$ui.AssemblyFolder.Text.Trim(); Output=$ui.OutputFolder.Text.Trim(); Dsn=$ui.Dsn.Text.Trim(); User=$ui.DbUser.Text.Trim(); Password=$ui.DbPassword.Password}
+        if (!$cfg.User -or !$cfg.Password -or !$cfg.Dsn) {throw 'Enter DSN, username and password.'}
+        foreach ($p in @($cfg.Report,$cfg.Assembly,$cfg.Output)) {if (!(Test-Path -LiteralPath $p -PathType Container)) {throw "Folder not found: $p"}}
+        foreach ($dll in 'CrystalDecisions.Shared.dll','CrystalDecisions.CrystalReports.Engine.dll') {if (!(Test-Path -LiteralPath (Join-Path $cfg.Assembly $dll) -PathType Leaf)) {throw "Missing assembly: $dll"}}
+        foreach ($j in $jobs) {if (!(Test-Path -LiteralPath (Join-Path $cfg.Report $j.File) -PathType Leaf)) {throw "Missing report: $($j.File)"}}
+        if ([Windows.MessageBox]::Show("Run $($jobs.Count) selected reports and export to the selected output folder?",'Confirm export','YesNo','Question') -ne 'Yes') {return}
+        foreach ($r in $rows) {$r.Status=if ($r.Selected) {'Queued'} else {'Skipped'}}
+        $ui.Reports.Items.Refresh(); $ui.Progress.Maximum=$jobs.Count; $ui.Progress.Value=0
+        $space=[runspacefactory]::CreateRunspace(); $space.ApartmentState='STA'; $space.ThreadOptions='ReuseThread'; $space.Open()
+        $ps=[powershell]::Create(); $ps.Runspace=$space
+        $q=New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+        [void]$ps.AddScript($worker.ToString()).AddArgument($cfg).AddArgument($jobs).AddArgument($q)
+        $ui.Inputs.IsEnabled=$false; $ui.Run.IsEnabled=$false; $ui.Preview.IsEnabled=$false
+        $handle=$ps.BeginInvoke(); $script:active=@{PS=$ps;Space=$space;Handle=$handle;Queue=$q}; $ui.DbPassword.Clear(); $timer.Start()
+    } catch { $ui.Inputs.IsEnabled=$true; $ui.Run.IsEnabled=$true; $ui.Preview.IsEnabled=$true; [void][Windows.MessageBox]::Show($_.Exception.Message,'Cannot start') }
+})
+$window.Add_Closing({param($sender,$e) if ($script:active) {$e.Cancel=$true; [void][Windows.MessageBox]::Show('A report batch is active. Close the window after it finishes.')}})
+[void]$window.ShowDialog()
