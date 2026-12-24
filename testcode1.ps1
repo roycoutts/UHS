@@ -1,9 +1,13 @@
-Throughout 2026, I worked to demonstrate UHS values through my daily responsibilities, relationships with coworkers and clinical staff, and commitment to improving the services we provide.
+Throughout 2026, I successfully supported a diverse portfolio of clinical and operational applications serving Radiation Oncology, Cardiology, Pharmacy, Food and Nutritional Services, and other UHS departments.
 
-I strive to be approachable, dependable, and responsive to the departments I support, particularly when technical issues may affect clinical operations or patient care. I recognize the importance of listening to others, understanding their needs, and communicating openly and respectfully.
+My responsibilities vary by application and include production troubleshooting, user access administration, server maintenance, application upgrades, integration testing, and coordinating support between UHS staff, providers, internal IT teams, and application vendors. I work to resolve issues within my area of responsibility and coordinate the appropriate resources when additional technical expertise is required.
 
-Teamwork has been an important part of my responsibilities, whether coordinating with clinical departments, collaborating with internal IT teams and vendors, or developing solutions that make daily tasks easier for my coworkers.
+An important part of my role involves clinical application integration testing. Throughout the year, I participated in testing involving GE MUSE NX, Philips ISCV, Elekta MOSAIQ, MacLab, Paceart, and MyDining. Some of these activities require detailed workflow knowledge, particularly MOSAIQ testing, which involves validating processes from patient simulation and treatment planning through treatment workflow and billing.
 
-I also continued looking for opportunities to improve existing processes through automation, problem-solving, and technical innovation. My goal has been to develop practical solutions that improve efficiency, accuracy, and reliability while maintaining appropriate safeguards.
+I also supported significant operational initiatives, including the Radiation Oncology Sequencer workstation modernization, maintaining monthly departmental reporting following the loss of Crystal Reports, and improving EtherFax troubleshooting and service maintenance.
 
-I take pride in the relationships I have built and the trust that coworkers and clinical departments place in me. I believe my contributions throughout 2026 reflect a consistent commitment to UHS values and to providing dependable, high-quality application support.
+In addition to my regular responsibilities, I developed several internal applications and automation tools that improve workflow efficiency, reduce manual effort, strengthen troubleshooting capabilities, and support other analysts.
+
+I maintain close working relationships with departmental staff and regularly assist with issues that come directly from clinical personnel, IT support teams, and application interface specialists.
+
+I believe I have consistently met my essential job responsibilities while taking initiative to improve the quality, efficiency, and reliability of the application services I support.
