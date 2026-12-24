@@ -1,7 +1,9 @@
-Throughout 2026, I worked to maintain the trust of the departments and coworkers I support by being dependable, communicating openly, and taking responsibility for the quality and accuracy of my work.
+Throughout 2026, I continued building and maintaining positive working relationships with clinical staff, departmental leadership, coworkers, vendors, and other UHS IT teams.
 
-During the Radiation Oncology workstation modernization project, I identified an unreliable hardware solution and recommended returning to the previous configuration rather than proceeding with equipment that was not functioning consistently. I worked with the team to coordinate a successful replacement while keeping the department's operational needs and compliance requirements in mind.
+I recognize that each department has different responsibilities, priorities, and operational challenges. I make an effort to listen carefully, understand their concerns, and respond in a timely and professional manner.
 
-Another example was developing Crystal Reports Runner when I lost access to the software used for Radiation Oncology's monthly reporting. Rather than assuming the replacement solution was accurate, I independently verified the results against internal MOSAIQ reports and SQL queries. The department continued receiving its monthly reports without interruption.
+In Radiation Oncology, for example, I work closely with technicians, dosimetrists, and physicists to coordinate application support and system changes around their clinical schedules. This often requires performing upgrades or maintenance after the final patient treatment of the day to minimize disruption to their operations.
 
-I believe trust is earned through accountability, honest communication, careful verification, and following through on commitments. I strive to be someone that clinical staff, coworkers, and departmental leadership can depend on when technical issues arise.
+When technical issues require assistance from other IT teams or vendors, I help coordinate the necessary resources while respecting the department's time and keeping their operational needs in mind.
+
+I believe respect means being approachable, listening to different perspectives, communicating clearly, and recognizing the importance of the work performed by the people I support.
