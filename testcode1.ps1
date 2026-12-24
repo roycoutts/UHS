@@ -1,11 +1,9 @@
-Throughout 2026, I maintained my current and projected workload using our Smartsheet Capacity Tracker. I track time across administrative responsibilities, break-fix support, project work, general maintenance, user training, upgrades, and time out of office.
+I completed HRO Universal Skills training on December 17, 2026, and continued applying principles of safety, reliability, accountability, and continuous improvement throughout my daily responsibilities.
 
-I maintain forward-looking workload projections based on known projects and operational requirements, typically forecasting three months ahead and extending up to a year when sufficient information is available. I update these projections as priorities and workloads change.
+One significant example was the Radiation Oncology Sequencer workstation modernization project. During the initial upgrade, I identified an unreliable hardware compatibility solution involving the required clone workstation in the treatment vault. I raised my concerns and recommended returning to the previous equipment configuration rather than proceeding with an unreliable solution. Working with Radiation Oncology staff, UHS IT, and vendors, we subsequently completed the upgrade with compatible equipment. No patient treatments were missed, and restoring the required configuration was a priority.
 
-Our manager uses the Capacity Tracker to evaluate available resources when planning new projects, upgrades, and staffing requirements. During our Third-Party Applications team huddles, we discussed the importance of keeping this information current because it would be used to support a request for additional staffing.
+I also applied error-prevention and verification practices when developing internal support tools. Clinical Task Workbench includes required-field validation, automatic role determination, controlled scripting safeguards, and final human verification to help reduce errors during eMOLST registration.
 
-I prioritize incidents first, followed by service requests and assigned tasks. Workload can fluctuate significantly, particularly with eMOLST requests, where dozens of tasks may arrive within a short period. Developing Clinical Task Workbench has helped me manage these fluctuations more efficiently while reducing repetitive manual work.
+When developing Crystal Reports Runner, I independently validated the output against internal MOSAIQ reports and SQL queries to confirm reporting accuracy before relying on the results.
 
-I also participate in recurring governance meetings that provide visibility into upcoming projects, upgrades, and operational priorities.
-
-I recognize the importance of maintaining accurate workload information so management can make informed decisions about available resources, project scheduling, and future staffing needs.
+I believe High Reliability includes recognizing potential risks, speaking up when something does not meet requirements, verifying results, and working with others to reduce errors and improve operational consistency.
