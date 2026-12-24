@@ -1,13 +1,9 @@
-Throughout 2026, I successfully supported a diverse portfolio of clinical and operational applications serving Radiation Oncology, Cardiology, Pharmacy, Food and Nutritional Services, and other UHS departments.
+Throughout 2026, I demonstrated the technical knowledge and skills necessary to effectively perform my responsibilities as an Applications Analyst II.
 
-My responsibilities vary by application and include production troubleshooting, user access administration, server maintenance, application upgrades, integration testing, and coordinating support between UHS staff, providers, internal IT teams, and application vendors. I work to resolve issues within my area of responsibility and coordinate the appropriate resources when additional technical expertise is required.
+My work requires troubleshooting a broad range of clinical and operational applications, supporting Windows servers, investigating application interfaces, coordinating with vendors, and participating in clinical workflow testing.
 
-An important part of my role involves clinical application integration testing. Throughout the year, I participated in testing involving GE MUSE NX, Philips ISCV, Elekta MOSAIQ, MacLab, Paceart, and MyDining. Some of these activities require detailed workflow knowledge, particularly MOSAIQ testing, which involves validating processes from patient simulation and treatment planning through treatment workflow and billing.
+I continued expanding my technical abilities, particularly in PowerShell development, automation, data analysis, application integration, and troubleshooting. I applied these skills to develop several practical solutions, including Clinical Task Workbench, EtherFax diagnostic and monitoring utilities, Crystal Reports Runner, and the eMOLST access reconciliation application.
 
-I also supported significant operational initiatives, including the Radiation Oncology Sequencer workstation modernization, maintaining monthly departmental reporting following the loss of Crystal Reports, and improving EtherFax troubleshooting and service maintenance.
+I also continued learning the functionality and technical requirements of applications added to my responsibilities and worked with clinical staff, other IT teams, and vendors to resolve issues requiring specialized knowledge.
 
-In addition to my regular responsibilities, I developed several internal applications and automation tools that improve workflow efficiency, reduce manual effort, strengthen troubleshooting capabilities, and support other analysts.
-
-I maintain close working relationships with departmental staff and regularly assist with issues that come directly from clinical personnel, IT support teams, and application interface specialists.
-
-I believe I have consistently met my essential job responsibilities while taking initiative to improve the quality, efficiency, and reliability of the application services I support.
+I completed my assigned organizational training and believe I have consistently demonstrated the technical competence, adaptability, and problem-solving skills required to perform my job effectively.
