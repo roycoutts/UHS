@@ -1,7 +1,11 @@
-Throughout 2026, I completed my assigned annual learning requirements, including courses covering corporate compliance, cybersecurity awareness, patient rights, infection prevention, workplace safety, and other organizational requirements.
+Throughout 2026, I worked to meet my performance goals while supporting the operational needs of the departments and applications assigned to me.
 
-I also completed the four-hour HRO Universal Skills training on December 17, 2026.
+I maintained current and projected workload information in our Smartsheet Capacity Tracker to support resource planning, project scheduling, and staffing discussions. I also participated in recurring governance meetings to remain informed about departmental priorities, upcoming upgrades, and operational needs.
 
-While reviewing my annual compliance requirements, I identified that I had overlooked my Employee Health annual assessment, which was due in September. I have scheduled the assessment for December 30, 2026, and will complete it before the end of the year.
+I completed my HRO Universal Skills training and applied principles of reliability, safety, and accountability through careful troubleshooting, risk identification, and verification of technical solutions.
 
-I recognize the importance of meeting compliance deadlines and have taken steps to address this outstanding requirement. Going forward, I will be more proactive in tracking annual Employee Health requirements to ensure they are completed within the required timeframes.
+I completed my assigned annual learning requirements. During my compliance review, I identified an overdue Employee Health assessment and scheduled it for December 30, 2026, to address the outstanding requirement before year-end.
+
+I continued maintaining strong working relationships with clinical and operational departments, responding to technical issues, coordinating with vendors and internal IT teams, and identifying alternative solutions when needed. One example was ensuring Radiation Oncology continued receiving its monthly reports despite the loss of the original reporting software.
+
+Overall, I believe I made meaningful contributions toward my 2026 performance goals through dependable application support, effective workload management, collaboration, and continuous improvement.
