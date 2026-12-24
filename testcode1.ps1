@@ -1,11 +1,13 @@
-Throughout 2026, I worked to meet my performance goals while supporting the operational needs of the departments and applications assigned to me.
+Throughout 2026, I continued supporting a broad range of clinical and operational applications while working closely with departmental staff, other UHS IT teams, and application vendors to resolve issues, coordinate upgrades, and maintain reliable services.
 
-I maintained current and projected workload information in our Smartsheet Capacity Tracker to support resource planning, project scheduling, and staffing discussions. I also participated in recurring governance meetings to remain informed about departmental priorities, upcoming upgrades, and operational needs.
+In addition to my daily application support responsibilities, I focused on finding practical ways to improve how we work. I developed and enhanced several internal tools that reduce repetitive manual tasks, improve troubleshooting capabilities, and help make our processes more efficient and consistent.
 
-I completed my HRO Universal Skills training and applied principles of reliability, safety, and accountability through careful troubleshooting, risk identification, and verification of technical solutions.
+One of my most significant accomplishments was expanding our existing eMOLST utility into Clinical Task Workbench, which is now used daily by two analysts. I also developed several utilities to improve EtherFax troubleshooting, configuration analysis, and service maintenance, along with an eMOLST access reconciliation tool to assist with identifying potential access discrepancies.
 
-I completed my assigned annual learning requirements. During my compliance review, I identified an overdue Employee Health assessment and scheduled it for December 30, 2026, to address the outstanding requirement before year-end.
+Another important accomplishment was developing Crystal Reports Runner after losing access to the software required for Radiation Oncology's monthly reporting. By creating an alternative solution and independently validating the results, I was able to maintain the reporting process without interruption.
 
-I continued maintaining strong working relationships with clinical and operational departments, responding to technical issues, coordinating with vendors and internal IT teams, and identifying alternative solutions when needed. One example was ensuring Radiation Oncology continued receiving its monthly reports despite the loss of the original reporting software.
+I also participated in significant operational initiatives, including Radiation Oncology workstation modernization, clinical application integration testing, and recurring governance meetings across multiple departments.
 
-Overall, I believe I made meaningful contributions toward my 2026 performance goals through dependable application support, effective workload management, collaboration, and continuous improvement.
+Throughout the year, I continued expanding my technical knowledge and adapting to the changing needs of the applications and departments I support. I take pride in being a dependable resource for clinical staff and coworkers, particularly when unexpected technical issues require timely investigation and coordination.
+
+I believe 2026 was a productive year in which I successfully fulfilled my ongoing responsibilities while making meaningful contributions beyond routine application support. My focus remains on providing reliable service, supporting my coworkers, and finding opportunities to improve the systems and processes we rely on every day.
