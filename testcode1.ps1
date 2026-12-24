@@ -1,9 +1,11 @@
-Throughout 2026, I demonstrated the technical knowledge and skills necessary to effectively perform my responsibilities as an Applications Analyst II.
+Throughout 2026, I maintained my current and projected workload using our Smartsheet Capacity Tracker. I track time across administrative responsibilities, break-fix support, project work, general maintenance, user training, upgrades, and time out of office.
 
-My work requires troubleshooting a broad range of clinical and operational applications, supporting Windows servers, investigating application interfaces, coordinating with vendors, and participating in clinical workflow testing.
+I maintain forward-looking workload projections based on known projects and operational requirements, typically forecasting three months ahead and extending up to a year when sufficient information is available. I update these projections as priorities and workloads change.
 
-I continued expanding my technical abilities, particularly in PowerShell development, automation, data analysis, application integration, and troubleshooting. I applied these skills to develop several practical solutions, including Clinical Task Workbench, EtherFax diagnostic and monitoring utilities, Crystal Reports Runner, and the eMOLST access reconciliation application.
+Our manager uses the Capacity Tracker to evaluate available resources when planning new projects, upgrades, and staffing requirements. During our Third-Party Applications team huddles, we discussed the importance of keeping this information current because it would be used to support a request for additional staffing.
 
-I also continued learning the functionality and technical requirements of applications added to my responsibilities and worked with clinical staff, other IT teams, and vendors to resolve issues requiring specialized knowledge.
+I prioritize incidents first, followed by service requests and assigned tasks. Workload can fluctuate significantly, particularly with eMOLST requests, where dozens of tasks may arrive within a short period. Developing Clinical Task Workbench has helped me manage these fluctuations more efficiently while reducing repetitive manual work.
 
-I completed my assigned organizational training and believe I have consistently demonstrated the technical competence, adaptability, and problem-solving skills required to perform my job effectively.
+I also participate in recurring governance meetings that provide visibility into upcoming projects, upgrades, and operational priorities.
+
+I recognize the importance of maintaining accurate workload information so management can make informed decisions about available resources, project scheduling, and future staffing needs.
